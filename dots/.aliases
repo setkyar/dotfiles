@@ -1,13 +1,70 @@
-alias home="cd $HOME"
-alias work="cd $HOME/work"
-alias study="cd $HOME/explore-code"
-alias school="cd $HOME/school"
-alias dotfiles="cd $HOME/.dotfiles"
-alias crm="cd $HOME/work/crm"
-alias yolo="claude --dangerously-skip-permissions"
+# Personal aliases and API-backed helper functions.
+# Keep API keys in the environment; this file is version-controlled.
 
+alias home='cd "$HOME"'
+alias work='cd "$HOME/work"'
+alias study='cd "$HOME/explore-code"'
+alias school='cd "$HOME/school"'
+alias dotfiles='cd "$HOME/.dotfiles"'
+alias crm='cd "$HOME/work/crm"'
+alias lab='cd "$HOME/ygncode-lab"'
+alias dev='cd "$HOME/ygncode-DevHouse"'
+alias ad='cd "$HOME/ygncode-DevHouse/adnetwork"'
+alias jp='cd "$HOME/ygncode-DevHouse/golpinfo"'
 
-alias myip="curl https://checkip.amazonaws.com"
+alias cyolo='claude --dangerously-skip-permissions'
+alias gyolo='gemini --yolo'
+alias myip='curl --fail --silent --show-error https://checkip.amazonaws.com'
+alias path='printf "%s\\n" "$PATH" | tr ":" "\\n"'
+alias pubkey='pbcopy < "$HOME/.ssh/id_rsa.pub"'
 
-alias path='echo $PATH | tr -s ":" "\n"' # Pretty print the path
-alias pubkey='cat ~/.ssh/id_rsa.pub | pbcopy' # Copy ssh public key
+zai() {
+  if [ -z "${ZAI_API_KEY:-}" ]; then
+    printf 'Set ZAI_API_KEY before using zai.\n' >&2
+    return 1
+  fi
+  ANTHROPIC_BASE_URL="https://api.z.ai/api/anthropic" \
+    ANTHROPIC_AUTH_TOKEN="$ZAI_API_KEY" \
+    claude "$@"
+}
+
+zyolo() {
+  if [ -z "${ZAI_API_KEY:-}" ]; then
+    printf 'Set ZAI_API_KEY before using zyolo.\n' >&2
+    return 1
+  fi
+  ANTHROPIC_BASE_URL="https://api.z.ai/api/anthropic" \
+    ANTHROPIC_AUTH_TOKEN="$ZAI_API_KEY" \
+    claude --dangerously-skip-permissions "$@"
+}
+
+kimi() {
+  if [ -z "${MOONSHOT_API_KEY:-}" ]; then
+    printf 'Set MOONSHOT_API_KEY before using kimi.\n' >&2
+    return 1
+  fi
+  ANTHROPIC_AUTH_TOKEN="$MOONSHOT_API_KEY" \
+    ANTHROPIC_BASE_URL="https://api.moonshot.ai/anthropic" \
+    claude "$@"
+}
+
+k2d() {
+  if [ -z "${MOONSHOT_API_KEY:-}" ]; then
+    printf 'Set MOONSHOT_API_KEY before using k2d.\n' >&2
+    return 1
+  fi
+  ANTHROPIC_AUTH_TOKEN="$MOONSHOT_API_KEY" \
+    ANTHROPIC_BASE_URL="https://api.moonshot.ai/anthropic" \
+    claude --dangerously-skip-permissions "$@"
+}
+
+ssh-tourix-staging() {
+  if [ ! -x "$HOME/.ssh/ssh-tourix-staging.exp" ]; then
+    printf '%s\n' "$HOME/.ssh/ssh-tourix-staging.exp is missing or not executable." >&2
+    return 1
+  fi
+  "$HOME/.ssh/ssh-tourix-staging.exp" "$@"
+}
+
+# Optional machine-specific aliases and secrets live outside this repository.
+[ -r "$HOME/.aliases.local" ] && . "$HOME/.aliases.local"

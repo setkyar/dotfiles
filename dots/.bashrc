@@ -1,7 +1,9 @@
+# Bash interactive configuration.
 
-# Added by LM Studio CLI (lms)
-export PATH="$PATH:/Users/setkyar/.lmstudio/bin"
-# End of LM Studio CLI section
+case $- in
+  *i*) ;;
+  *) return 0 ;;
+esac
 
-export PATH="/opt/homebrew/opt/coreutils/libexec/gnubin:$PATH"
-. "$HOME/.local/bin/env"
+[ -r "$HOME/.shellrc" ] && . "$HOME/.shellrc"
+[ -r "$HOME/.aliases" ] && . "$HOME/.aliases"

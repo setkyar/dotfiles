@@ -1,0 +1,10 @@
+# Optional dependencies from third-party Homebrew taps.
+# Review each tap and explicitly trust its formula before installing:
+#   brew trust --formula infisical/get-cli/infisical
+#   brew trust --formula supabase/tap/supabase
+
+tap "infisical/get-cli"
+tap "supabase/tap"
+
+brew "infisical/get-cli/infisical"
+brew "supabase/tap/supabase"

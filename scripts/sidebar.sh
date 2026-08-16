@@ -1,45 +1,46 @@
-#!/bin/bash
-# sidebar.sh - Add directories to Finder sidebar using keyboard shortcut method
+#!/usr/bin/env bash
 
-# Define an array of directories to add
+# Add existing folders to the Finder sidebar using the Finder shortcut.
+set -Eeuo pipefail
+
+if [[ "$(uname -s)" != Darwin ]]; then
+  printf 'error: sidebar.sh supports macOS only.\n' >&2
+  exit 1
+fi
+
 SIDEBAR_DIRS=(
-    "$HOME/explore-code"
-    "$HOME/work"
-    "$HOME/school"
-    # Add more paths here as needed, for example:
-    # "$HOME/Documents/projects"
-    # "$HOME/Downloads/important"
+  "$HOME/explore-code"
+  "$HOME/work"
+  "$HOME/school"
 )
 
-echo "Adding directories to Finder sidebar..."
+for directory in "${SIDEBAR_DIRS[@]}"; do
+  if [[ ! -d "$directory" ]]; then
+    printf 'skipping missing directory: %s\n' "$directory"
+    continue
+  fi
 
-# Loop through each directory
-for DIR in "${SIDEBAR_DIRS[@]}"; do
-    # Check if directory exists
-    if [ ! -d "$DIR" ]; then
-        echo "Directory $DIR does not exist! Skipping..."
-        continue
-    fi
-    
-    echo "Adding $DIR to sidebar..."
-    
-    # Use AppleScript to select the folder and use keyboard shortcut
-  osascript <<EOF
-tell application "Finder"
-  activate
-  set target_folder to POSIX file "$DIR" as alias
-  select target_folder
+  printf 'Adding %s to the Finder sidebar…\n' "$directory"
+  if ! osascript - "$directory" <<'APPLESCRIPT'
+on run argv
+  set directoryPath to item 1 of argv
+  tell application "Finder"
+    activate
+    set targetFolder to POSIX file directoryPath as alias
+    select targetFolder
+  end tell
+
   tell application "System Events"
     tell process "Finder"
       delay 1
       keystroke "t" using {control down, command down}
-      delay 1
     end tell
   end tell
-end tell
-EOF
-    
+end run
+APPLESCRIPT
+  then
+    printf 'warning: could not add %s; check Finder Accessibility permission.\n' "$directory" >&2
+  fi
 done
 
-echo "All existing directories have been added to the sidebar."
-echo "If you don't see them, try restarting Finder with 'killall Finder'"
+printf '%s\n' 'Done. Restart Finder with `killall Finder` if the sidebar has not refreshed.'

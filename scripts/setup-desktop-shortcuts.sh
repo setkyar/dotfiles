@@ -27,6 +27,7 @@ for index in "${!KEYCODES[@]}"; do
 done
 
 killall SystemUIServer >/dev/null 2>&1 || true
+killall Dock >/dev/null 2>&1 || true
 
 printf '%s\n' 'Configured Control+1 through Control+9 for Desktop 1 through Desktop 9.'
 printf 'Backup: %s\n' "$backup"

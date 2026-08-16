@@ -43,6 +43,7 @@ cask "termius"
 # becomes disabled. Ghostty is also included for the current machine setup.
 cask "alacritty"
 cask "ghostty"
+cask "hammerspoon" # deterministic Control+number Space switching
 
 cask "visual-studio-code"
 cask "sublime-text"

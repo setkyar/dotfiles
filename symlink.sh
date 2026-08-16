@@ -13,7 +13,7 @@ link_dotfile() {
   local backup
   local suffix=0
 
-  [[ -f "$source" ]] || {
+  [[ -e "$source" ]] || {
     printf 'error: missing source file %s\n' "$source" >&2
     return 1
   }
@@ -41,6 +41,7 @@ link_dotfile() {
 
 for dotfile in \
   .aliases \
+  .hammerspoon \
   .shellrc \
   .bashrc \
   .bash_profile \

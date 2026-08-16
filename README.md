@@ -70,5 +70,9 @@ shell files avoid hard-coded usernames and version-specific Caskroom paths.
 - Alacritty is retained for the existing configuration, although Homebrew
   currently marks its cask deprecated because of a Gatekeeper issue. Reassess
   that entry if Homebrew disables it.
+- Control+1 through Control+9 Space switching is backed by Hammerspoon because
+  current macOS releases may ignore programmatically-created native shortcuts.
+  The setup script still configures the native entries as a fallback and creates
+  any missing Spaces. Hammerspoon requires macOS Accessibility permission once.
 - The tmux configuration uses tmux 3.x options and keeps the original vi-style
   navigation and pane-management workflow.

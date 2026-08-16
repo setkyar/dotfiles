@@ -30,6 +30,7 @@ DOTFILES_CLONE_BIN=1 ./configure.sh         # clone ~/bin over SSH
 DOTFILES_INSTALL_NODE_LTS=1 ./configure.sh   # install the current Node LTS with nvm
 DOTFILES_INSTALL_THIRD_PARTY=1 ./configure.sh # install reviewed custom taps
 ./macos.sh                                  # apply macOS preferences
+./scripts/setup-desktop-shortcuts.sh        # Control+1 through Control+9 for Spaces
 ./scripts/sidebar.sh                         # add configured folders to Finder
 ./scripts/set_alfred_hotkey.sh              # disable Spotlight Cmd+Space
 ```

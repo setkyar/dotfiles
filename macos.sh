@@ -1,27 +1,26 @@
 #!/usr/bin/env bash
 
-# More to learn from the following repo
-# https://github.com/mathiasbynens/dotfiles/blob/main/.macos
+# macOS preferences that are safe to reapply.
+set -Eeuo pipefail
 
-# Set sidebar icon size to medium
+if [[ "$(uname -s)" != Darwin ]]; then
+  printf 'error: macos.sh supports macOS only.\n' >&2
+  exit 1
+fi
+
+# Medium Finder sidebar icons.
 defaults write NSGlobalDomain NSTableViewDefaultSizeMode -int 2
 
-# Disable press-and-hold for keys in favor of key repeat
-# defaults write NSGlobalDomain ApplePressAndHoldEnabled -bool false
-
-defaults write -g InitialKeyRepeat -int 15 #sets the key repeat rate to the fastest
-defaults write -g KeyRepeat -int 2 #sets the delay until repeat to the shortest
-
-# Set Dock icon size to smaller (e.g., 36 pixels)
-defaults write com.apple.dock tilesize -int 36
-
-# Restart the Dock to apply changes
-killall Dock
-
-
-# Enable "Reduce Motion" for accessibility
-defaults write NSGlobalDomain com.apple.accessibility.reduceMotionEnabled -bool true
-
-# Enable press-and-hold for keys in favor of key repeat
+# Faster key repeat and no press-and-hold accent popup.
+defaults write -g InitialKeyRepeat -int 15
+defaults write -g KeyRepeat -int 2
 defaults write NSGlobalDomain ApplePressAndHoldEnabled -bool false
 defaults write com.microsoft.VSCode ApplePressAndHoldEnabled -bool false
+
+# Smaller Dock icons and reduced motion.
+defaults write com.apple.dock tilesize -int 36
+defaults write NSGlobalDomain com.apple.accessibility.reduceMotionEnabled -bool true
+
+# These processes restart automatically; they may not be running in every
+# session, so a missing process is not an error.
+killall Dock >/dev/null 2>&1 || true

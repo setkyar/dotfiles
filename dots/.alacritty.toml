@@ -1,3 +1,5 @@
+# Alacritty configuration for macOS.
+
 [[keyboard.bindings]]
 chars = "\u001BF"
 key = "Right"
@@ -35,9 +37,6 @@ mods = "Command"
 
 [general]
 live_config_reload = true
-working_directory = "code"
-
-[terminal]
 
 [colors.bright]
 black = "0x6e7681"
@@ -91,7 +90,7 @@ history = 100000
 multiplier = 2
 
 [terminal.shell]
-args = ["-l", "-c", "tmux -2 attach || tmux"]
+args = ["-l", "-c", "tmux new-session -A -s main"]
 program = "/bin/zsh"
 
 [window]
@@ -102,5 +101,3 @@ startup_mode = "Maximized"
 [window.padding]
 x = 4
 y = 4
-
-[keyboard]

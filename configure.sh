@@ -1,170 +1,94 @@
-#!/bin/sh
+#!/usr/bin/env bash
 
-#Install xcode
-xcode-select –install
+# Set up the macOS workstation without overwriting credentials or repeatedly
+# appending generated lines to shell startup files.
+set -Eeuo pipefail
+IFS=$'\n\t'
 
-# Install ohmyzsh
-sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"
-sudo mkdir -p /usr/local/bin
-echo 'PATH="/usr/local/bin:$PATH"' >> $HOME/.zprofile
-brew install zsh-autosuggestions
-echo 'source $(brew --prefix)/share/zsh-autosuggestions/zsh-autosuggestions.zsh' >> $HOME/.zshrc
+DOTFILES_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 
+fail() {
+  printf 'error: %s\n' "$*" >&2
+  exit 1
+}
 
-#Install brew
-/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-echo '# Set PATH, MANPATH, etc., for Homebrew.' >> $HOME/.zprofile
-echo 'eval "$(/opt/homebrew/bin/brew shellenv)"' >> $HOME/.zprofile
-eval "$(/opt/homebrew/bin/brew shellenv)"
+if [[ "$(uname -s)" != Darwin ]]; then
+  fail 'configure.sh supports macOS only.'
+fi
 
-# Install font
-brew tap homebrew/cask-fonts
-brew install --cask font-fira-code
-brew install --cask font-jetbrains-mono
-brew install coreutils
+if ! xcode-select -p >/dev/null 2>&1; then
+  printf '%s\n' 'Xcode Command Line Tools are required. Starting the installer…'
+  xcode-select --install || true
+  printf '%s\n' 'Finish the macOS installer, then run ./configure.sh again.'
+  exit 1
+fi
 
-# Tools...
-brew install git
-brew install telnet
-brew install jq
-brew install awscli
-brew install tree
-brew install ack
-brew install tmux
-brew install bash # latest bash version
-brew install htop
-brew install --cask clipy
+# Locate Homebrew before using it. The installer does not always update PATH in
+# the current shell, so check both supported default prefixes explicitly.
+BREW_BIN="$(command -v brew || true)"
+if [[ -z "$BREW_BIN" ]]; then
+  printf '%s\n' 'Homebrew is not installed. Installing it now…'
+  /bin/bash -c "$(curl --fail --silent --show-error --location https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+  for candidate in /opt/homebrew/bin/brew /usr/local/bin/brew; do
+    if [[ -x "$candidate" ]]; then
+      BREW_BIN="$candidate"
+      break
+    fi
+  done
+fi
 
-# Terminals
-brew install --cask termius
-brew install --cask alacritty
+[[ -x "$BREW_BIN" ]] || fail 'Homebrew could not be found after installation.'
+eval "$("$BREW_BIN" shellenv)"
 
-# Code editors
-brew install --cask visual-studio-code
-brew install --cask sublime-text
-brew install --cask zed
-brew install --cask windsurf
+printf '%s\n' 'Installing Homebrew dependencies from Brewfile…'
+"$BREW_BIN" bundle install --file="$DOTFILES_DIR/Brewfile"
 
-brew install --cask obsidian
-brew install anki
+if [[ "${DOTFILES_INSTALL_THIRD_PARTY:-0}" == 1 ]]; then
+  printf '%s\n' 'Installing explicitly enabled third-party Homebrew dependencies…'
+  "$BREW_BIN" bundle install --file="$DOTFILES_DIR/Brewfile.third-party"
+else
+  printf '%s\n' 'Skipping third-party taps. Set DOTFILES_INSTALL_THIRD_PARTY=1 after reviewing Brewfile.third-party.'
+fi
 
-# vim plugin
-curl -fLo ~/.vim/autoload/plug.vim --create-dirs \
-https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim
+# Oh My Zsh is useful here, but must not replace the repository-managed zshrc.
+if [[ ! -d "$HOME/.oh-my-zsh" ]]; then
+  printf '%s\n' 'Installing Oh My Zsh…'
+  KEEP_ZSHRC=yes CHSH=no RUNZSH=no \
+    sh -c "$(curl --fail --silent --show-error --location https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"
+fi
 
-# Programming related...
-brew install nvm
-mkdir ~/.nvm
-export NVM_DIR="$HOME/.nvm"
-[ -s "/opt/homebrew/opt/nvm/nvm.sh" ] && \. "/opt/homebrew/opt/nvm/nvm.sh"  # This loads nvm
-[ -s "/opt/homebrew/opt/nvm/etc/bash_completion.d/nvm" ] && \. "/opt/homebrew/opt/nvm/etc/bash_completion.d/nvm"  # This loads nvm bash_completion
+# Install vim-plug only when it is missing. Plugins themselves can then be
+# managed from .vimrc with :PlugInstall.
+VIM_PLUG="$HOME/.vim/autoload/plug.vim"
+if [[ ! -f "$VIM_PLUG" ]]; then
+  printf '%s\n' 'Installing vim-plug…'
+  mkdir -p "$(dirname "$VIM_PLUG")"
+  curl --fail --silent --show-error --location \
+    --output "$VIM_PLUG" \
+    https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim
+fi
 
-# Install node
-nvm install --lts
+mkdir -p "$HOME/.nvm" "$HOME/work" "$HOME/explore-code"
 
-# Install bun
-curl -fsSL https://bun.sh/install | bash
+# The personal ~/bin repository is intentionally opt-in. A bootstrap script
+# should not block on SSH credentials or clone private material unexpectedly.
+if [[ "${DOTFILES_CLONE_BIN:-0}" == 1 && ! -e "$HOME/bin" ]]; then
+  git clone git@github.com:setkyar/bin.git "$HOME/bin"
+fi
+if [[ -d "$HOME/bin" ]]; then
+  touch "$HOME/bin/llm.env"
+  chmod 600 "$HOME/bin/llm.env"
+fi
 
-# Install pnpm
-brew install pnpm
+"$DOTFILES_DIR/symlink.sh"
 
-# Install golang
-brew install golang
+if [[ "${DOTFILES_INSTALL_NODE_LTS:-0}" == 1 ]]; then
+  export NVM_DIR="$HOME/.nvm"
+  # shellcheck disable=SC1091
+  . "$HOMEBREW_PREFIX/opt/nvm/nvm.sh"
+  nvm install --lts
+fi
 
-# Install miniconda
-brew install --cask miniconda
-conda init
-
-# Install postgres
-brew install postgres
-
-# Install mysql
-brew install mysql
-brew install --cask sequel-pro
-
-
-# Install docker and kubernetes
-brew install --cask docker
-brew install kubectl
-
-brew install --cask sequel-ace
-brew install --cask tableplus
-
-
-brew install openjdk
-echo 'export PATH="/opt/homebrew/opt/openjdk/bin:$PATH"' >> ~/.zshrc
-export CPPFLAGS="-I/opt/homebrew/opt/openjdk/include"
-brew install openjdk@21
-
-
-brew install --cask mongodb-compass
-
-brew install --cask postman
-
-# Install outline VPN
-brew install --cask outline-manager
-echo "You have to install outline yourself. Coz, they are not allowing."
-
-# Search better
-brew install --cask alfred
-# set command space as alfred
-
-
-# Install browsers
-brew install --cask google-chrome
-brew install --cask brave-browser
-brew install --cask firefox
-
-# Essential softwares
-brew install --cask telegram
-brew install --cask whatsapp
-brew install --cask lark
-brew install --cask slack
-brew install --cask zoom
-brew install --cask claude
-brew install --cask chatgpt
-brew install --cask lm-studio
-brew install --cask superwhisper
-brew install --cask rectangle
-brew install --cask caffeine
-brew install --cask notion
-brew install --cask rescuetime
-brew install --cask obs
-brew install tailscale && sudo tailscaled install-system-daemon
-brew install infisical/get-cli/infisical
-brew install supabase/tap/supabase
-
-
-npm install -g tldr
-brew install google-cloud-sdk
-
-brew install gh
-git clone git@github.com:setkyar/bin.git ~/bin
-echo 'export PATH="$HOME/bin:$PATH"' >> ~/.zshrc
-touch ~/bin/llm.env
-
-mkdir $HOME/work
-mkdir $HOME/explore-code
-
-# ask user to provide ssh private key and public key
-echo "Please provide your ssh private key"
-private_key=$(cat)
-echo "Please provide your ssh public key"
-public_key=$(cat)
-
-# create ssh folder
-mkdir $HOME/.ssh
-echo $private_key > $HOME/.ssh/id_rsa
-echo $public_key > $HOME/.ssh/id_rsa.pub
-
-chmod 600 $HOME/.ssh/id_rsa
-chmod 644 $HOME/.ssh/id_rsa.pub
-
-# ask user to provide git username and email
-echo "Please provide your git username"
-git_username=$(cat)
-echo "Please provide your git email"
-git_email=$(cat)
-
-git config --global user.name $git_username
-git config --global user.email $git_email
+printf '\n%s\n' 'Setup complete.'
+printf '%s\n' 'Open a new terminal, then run `brew bundle check --file=Brewfile` to verify it.'
+printf '%s\n' 'Git identity and API credentials were intentionally not modified.'
